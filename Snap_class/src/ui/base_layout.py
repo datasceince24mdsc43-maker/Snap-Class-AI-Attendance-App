@@ -11,7 +11,7 @@ def style_background_home():
                 
                     .stApp div[data-testid="stColumn"]{
                     background-color:#99E472 !important;
-                    padding:1.5rem !important;
+                    padding:2.3rem !important;
                     border-radius: 5rem !important;
                     }
                 </style>
@@ -51,9 +51,10 @@ def style_base_layout():
                 }
                 h2{
                     font-family: 'Climate Crisis', sans-serif !important;
-                    line-height:1.0 1important;
+                    font-size: 1.9rem !important;
+                    line-height:0.9 !important;
                     margin-bottom:0rem !important;
-                    letter-spacing: 0.1em !important;
+                    letter-spacing: 0.05em !important;
                     color:#224624 !important;
                 }      
                 h3, h4, p{
@@ -71,7 +72,7 @@ def style_base_layout():
 
                 button[kind="secondary"]{
                     border-radius: 1.5rem !important;
-                    background-color: #EB459E !important;
+                    background-color: #AE3535 !important;
                     color: white !important;
                     padding: 10px 20px !important;
                     border: none !important;

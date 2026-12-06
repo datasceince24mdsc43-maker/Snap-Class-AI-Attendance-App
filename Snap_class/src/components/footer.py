@@ -6,7 +6,7 @@ def footer_home():
     
     st.markdown(f"""
         <div style="margin-top:2.5rem; display:flex; gap:6px; justify-content:center; items-align:center; padding:20px">
-        <p style="font-weight:bold; color:white;"> Created with ❤️ by</p>  
+        <p style="font-weight:bold; color:#002050;"> Created with ❤️ by</p>  
         <img src='{logo_url}' style='max-height:32px' />
         </div>
                 
@@ -19,7 +19,7 @@ def footer_dashboard():
     st.markdown(f"""
         <div style="margin-top:2rem; display:flex; gap:6px; justify-content:center; items-align:center">
         <p style="font-weight:bold; color:black;"> Created with ❤️ by</p>  
-        <img src='{logo_url}' style='max-height:25px' />
+        <img src='{logo_url}' style='max-height:29px' />
         </div>
                 
                 """, unsafe_allow_html=True)
