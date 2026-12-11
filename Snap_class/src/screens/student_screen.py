@@ -2,33 +2,139 @@ import streamlit as st
 from src.components.header import header_dashboard
 from src.components.footer import footer_dashboard
 from src.ui.base_layout import style_base_layout, style_background_dashboard
-
+from src.pipelines.face_pipeline import predict_attendance,get_face_embeddings
+from src.pipelines.voice_pipeline import process_bulk_audio,get_voice_embedding
+from src.database.db import get_all_students,create_student
+from src.pipelines.face_pipeline import train_classifier
 from PIL import Image
 import numpy as np
+import time
+
+
+
+
 
 def student_screen():
-     style_base_layout()
-     style_background_dashboard()
+    
+    style_background_dashboard()
+    style_base_layout()
 
-     if 'student_login_type' not in st.session_state or st.session_state.student_login_type=="login":
+
+    if "student_data" in st.session_state:
+        student_dashboard()
+        return
+    
+    c1, c2 = st.columns(2, vertical_alignment='center', gap='xxlarge')
+    with c1:
+        header_dashboard()
+    with c2:
+        if st.button("Go back to Home", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
+            st.session_state['login_type'] = None
+            st.rerun()
+
+    st.header('Login using FaceID', text_alignment='center')
+    st.space()
+    st.space()
+    
+    show_registration = False
+    photo_source = st.camera_input("Position your face in the center")
+
+    if photo_source:
+        img = np.array(Image.open(photo_source))
+
+        with st.spinner('AI is scanning..'):
+            detected, all_ids, num_faces = predict_attendance(img)
+
+            if num_faces == 0:
+                st.warning('Face not found!')
+            elif num_faces >1:
+                st.warning('Multiple faces found')
+            else:
+                if detected:
+                    student_id = list(detected.keys())[0]
+                    all_students = get_all_students()
+                    student = next((s for s in all_students if s['student_id']==student_id), None)
+
+                    if student:
+                        st.session_state.is_logged_in = True
+                        st.session_state.user_role = 'student'
+                        st.session_state.student_data = student
+                        st.toast(f'Welcome Back {student['name']}')
+                        time.sleep(1)
+                        st.rerun()
+                else:
+                    st.info('Face not recognized! You might be a new student!')
+                    show_registration = True
+    if show_registration:
+        with st.container(border=True):
+            st.header('Register new Profile')
+            new_name = st.text_input("Enter your name", placeholder='E.g. Hamza Rizvi')
+
+            st.subheader('Optional : Voice Enrollment')
+            st.info("Enroll your for voice only attendance")
+
+
+            audio_data = None
+
+            try:
+                audio_data = st.audio_input('Record a short phrase like I am present, My name is Akash.')
+            except Exception:
+                st.error('Audio Data failed!')
+
+            if st.button('Create Account', type='primary'):
+                if new_name:
+                    with st.spinner('Creating profile..'):
+                        img = np.array(Image.open(photo_source))
+                        encodings= get_face_embeddings(img)
+                        if encodings:
+                            face_emb = encodings[0].tolist()
+
+                            voice_emb = None
+                            if audio_data:
+                                voice_emb = get_voice_embedding(audio_data.read())
+
+                            response_data = create_student(new_name, face_embedding=face_emb, voice_embedding=voice_emb)
+
+                            if response_data:
+                                train_classifier()
+                                st.session_state.is_logged_in = True
+                                st.session_state.user_role = 'student'
+                                st.session_state.student_data = response_data[0]
+                                st.toast(f'Profile Created! Hi {new_name}!')
+                                time.sleep(1)
+                                st.rerun()
+                        else:
+                            st.error('Couldnt capture your facial features for registration')
+
+                else:
+                    st.warning('Please enter your name!')
+
+
+        
+    footer_dashboard()
+
+
+
+
+def student_dashboard():
+    student_data=st.session_state.student_data
+    st.header(f"Welcome Back {student_data['name']}")
+
+
+
+
+
+'''
+def student_screen():
+    style_base_layout()
+     style_background_dashboard()
+     if "student_data" in st.session_state:
+        student_dashboard()
+        return
+     elif 'student_login_type' not in st.session_state or st.session_state.student_login_type=="login":
           student_screen_login()
      elif st.session_state.student_login_type=="register":
           student_screen_register()
-
-'''def login_student(student_username,student_pass):
-    if not student_username or not student_pass:
-        return False,"All fields are  required"
-    try:
-        teacher=teacher_login(student_username,student_pass)
-        if teacher:
-            st.session_state.user_role ='teacher'
-            st.session_state.teacher_data = teacher
-            st.session_state.is_logged_in = True
-            return True,"Welcome back!"
-        else:
-            return False,"Invalid username or password, please try again.."
-    except Exception as e:
-        return False,"Unexpected error has occured."'''
 
 
 
@@ -44,30 +150,47 @@ def student_screen_login():
     st.header("Login using FaceID",text_alignment='center')
     st.space()
     st.space()
-    
+    show_registration=False
     photo_source=st.camera_input("Position your face in the center")
-    if photo_source:
-        img = np.array(Image.open(photo_source))
-    
+    st.space()
+    btn1,btn2=st.columns(2)
+    with btn1:
+        if st.button('Login', type="primary",icon=':material/passkey:', shortcut='control+enter', width='stretch'):
+            if photo_source:
+                img = np.array(Image.open(photo_source))
+
+                with st.spinner("AI is scanning"):
+                    detected,all_ids,num_faces=predict_attendance(img)
+
+                    if num_faces == 0:
+                        st.warning("Face not found!")
+                    elif num_faces>1:
+                        st.warning ("Multiple faces found.")
+                    else:
+                        if detected:
+                            student_id=list(detected.keys())[0]
+                            all_students=get_all_students()
+                            student= next((s for s in all_students if s["student_id"]==student_id),None)
+
+                            if student:
+                                st.session_state.is_logged_in=True
+                                st.session_state.user_role='student'
+                                st.session_state.student_data=student
+                                st.toast(f"Welcome Back {student['name']}",icon="👋")
+                                time.sleep(1)
+                                st.rerun()
+                        else:
+                            st.info('Face not recognized! You might be a new student')
+                            show_registration=True
+            if show_registration:
+                st.session_state.student_login_type=="register"
+                st.rerun()
+
+    with btn2:
+        if st.button('Register Instead', type="primary", icon=':material/passkey:', width='stretch'):
+            st.session_state.student_login_type="register"
+            st.rerun()
     footer_dashboard()
-
-
-
-
-'''def register_student(student_username,student_name,student_pass,student_pass_confirm):
-    if not student_username or not student_name or not student_pass:
-        return False,"All fields are required."
-    
-    if check_teacher_exists(student_username):
-        return False,"username alerady taken."
-    
-    if student_pass != student_pass_confirm:
-        return False,"Password doesn't match."
-    try:
-        create_teacher(student_username,student_pass,student_name)
-        return True, "Successfully Created! Login Now."
-    except Exception as e:
-        return False, "Unexpected error has occured."'''
 
 
 
@@ -84,36 +207,83 @@ def student_screen_register():
     st.header("Register your student profile",text_alignment="center",width="content")
     st.space()
     st.space()
+    
+    student_name = st.text_input("Enter name", placeholder='Virat Kohli')
 
-    '''student_username = st.text_input("Enter username", placeholder='username')
+    st.subheader("Take Photo to Register")
+    photo_source=st.camera_input("Position your face in the center")
 
-    student_name = st.text_input("Enter name", placeholder='name')
+    if photo_source:
+        img = np.array(Image.open(photo_source))
 
-    student_pass = st.text_input("Enter password", type='password', placeholder="Enter password")
+        with st.spinner("AI is scanning"):
 
-    student_pass_confirm = st.text_input("Confirm your password", type='password', placeholder="Enter password")
+            face_encoding = get_face_embeddings(img)
 
+            if len(face_encoding) == 0:
+                st.warning("Face not found!")
+
+            elif len(face_encoding) > 1:
+                st.warning("Multiple faces found.")
+
+            else:
+                face_emb = face_encoding[0].tolist()
+                st.success("Your Image saved..")
+                                    
+
+    st.subheader("Optional: Voice Enrollment")
+    st.info("Enroll yourself for voice only attendance")
+
+    audio_data=None
+    try:
+        audio_data = st.audio_input(
+        "Record a short phrase like I am present, My name is Virat."
+    )
+        voice_emb=None
+        if audio_data:
+            with st.spinner('Audio is processing..'):
+
+                voice_emb = get_voice_embedding(audio_data.read())
+
+                if voice_emb is None or len(voice_emb) == 0:
+                    st.warning("No audio found!")
+
+                else:
+                    st.success("Your Audio Saved..")
+
+    except Exception as e:
+        st.error(f'Audio recording failed: {e}')
+        
     st.divider(gap='xsmall')
 
     btnc1, btnc2 = st.columns(2)
 
     with btnc1:
-        if st.button('Register', type="primary", icon=':material/passkey:', width='stretch'):
-            success,message= register_student(student_username,student_name,student_pass,student_pass_confirm)  
-            if success:
-                st.success(message)
-                import time
-                time.sleep(2)
-                st.session_state.student_login_type= "login"
-                st.rerun()
-            else:
-                st.error(message)
+        if st.button('Create Account', type='primary', icon=':material/passkey:', width='stretch'):
+            if student_name:
+                with st.spinner('Creating profile..'):
+                    if face_emb:
+                        response_data = create_student(student_name, face_embedding=face_emb, voice_embedding=voice_emb)
 
+                        if response_data:
+                            train_classifier()
+                            st.session_state.is_logged_in = True
+                            st.session_state.user_role = 'student'
+                            st.session_state.student_data = response_data[0]
+                            st.toast(f'Profile Created! Hi {student_name}!')
+                            time.sleep(1)
+                            st.session_state.student_login_type="login"
+                            st.rerun()
+                    else:
+                        st.error('Couldnt capture your facial features for registration')
+ 
+            else:
+                st.warning('Please enter your name!')
 
     with btnc2:
        if st.button('Login Instead', type="primary",icon=':material/passkey:', shortcut='control+enter', width='stretch'):
            st.session_state.student_login_type="login"
-           st.rerun()'''
+           st.rerun()
         
-    footer_dashboard()
+    footer_dashboard()'''
 
