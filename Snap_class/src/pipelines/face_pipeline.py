@@ -44,7 +44,7 @@ def get_trained_model():
     if not student_db:
         return None
     
-    for student in student.db:
+    for student in student_db:
         embedding= student.get('face_embedding')
         if embedding:
             X.append(np.array(embedding))

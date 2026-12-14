@@ -67,8 +67,8 @@ def get_attendance_for_teacher(teacher_id):
     response = supabase.table('attendance_logs').select("*, subjects!inner(*)").eq('subjects.teacher_id', teacher_id).execute()
     return response.data
 
-def get_subject(code):
-    response = supabase.table('subjects').select("subject_id,name,subject_code").eq("subject_Code",code).execute()
+def get_subject(join_code):
+    response = supabase.table('subjects').select('subject_id, name, subject_code').eq('subject_code', join_code).execute()
     return response.data
 
 def  enroll_student_to_subject(student_id, subject_id):
