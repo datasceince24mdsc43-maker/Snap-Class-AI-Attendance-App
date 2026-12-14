@@ -2,9 +2,10 @@ import streamlit as st
 from src.components.header import header_dashboard
 from src.components.footer import footer_dashboard
 from src.ui.base_layout import style_base_layout, style_background_dashboard
-from src.database.db import create_teacher,check_teacher_exists,teacher_login
-
-
+from src.database.db import create_teacher,check_teacher_exists,teacher_login,get_teacher_subjects
+from src.components.dialog_create_subject import create_subject_dialog
+from src.components.subject_card import subject_card
+from src.components.dialog_share_subject import share_subject_dialog
 
 def teacher_screen():
     style_base_layout()
@@ -21,7 +22,101 @@ def teacher_screen():
 
 def teacher_dashboard():
     teacher_data=st.session_state.teacher_data
-    st.header(f"""Welcome, {teacher_data['name']}""")
+    col1,col2 = st.columns(2,gap="xxlarge",vertical_alignment='center')
+    with col1:
+        header_dashboard()
+    with col2:
+        st.subheader(f"""Welcome, {teacher_data['name']} """)
+        if st.button("Logout", type='secondary', shortcut="control+backspace", key="loginbackbtn"):
+            st.session_state["login_type"]= None
+            st.session_state['is_logged_in'] = False
+            del st.session_state.teacher_data
+            st.rerun()
+
+    st.space()
+    if "current_teacher_tab" not in st.session_state:
+        st.session_state.current_teacher_tab = 'take_attendance'
+    tab1,tab2,tab3=st.columns(3)
+
+    with tab1:
+        type1 = "primary" if st.session_state.current_teacher_tab == 'take_attendance' else "tertiary"
+        if st.button('Take Attendance',type=type1 ,width='stretch',icon=':material/ar_on_you:'):
+            st.session_state.current_teacher_tab = 'take_attendance'
+            st.rerun()
+
+    with tab2:
+        type2 = "primary" if st.session_state.current_teacher_tab == 'manage_subjects' else "tertiary"
+        if st.button('Manage Subject',type=type2 ,width='stretch',icon=':material/book_ribbon:'):
+            st.session_state.current_teacher_tab = 'manage_subjects'
+            st.rerun()
+
+    with tab3:
+        type3 = "primary" if st.session_state.current_teacher_tab == 'attendance_records' else "tertiary"
+        if st.button('Attendance Records',type=type3 ,width='stretch',icon=':material/cards_stack:'):
+            st.session_state.current_teacher_tab = 'attendance_records'
+            st.rerun()
+
+    st.divider()
+
+    if st.session_state.current_teacher_tab == "take_attendance":
+        teacher_tab_take_attendance()
+    
+    if st.session_state.current_teacher_tab == "manage_subjects":
+        teacher_tab_manage_subjects()
+
+    if st.session_state.current_teacher_tab == "attendance_records":
+        teacher_tab_attendance_records()
+
+    footer_dashboard()
+
+
+def teacher_tab_take_attendance():
+    st.header("Take AI attendance")
+
+
+
+
+
+def teacher_tab_manage_subjects():
+    teacher_id=st.session_state.teacher_data['teacher_id']
+    col1,col2=st.columns(2,gap='xxlarge',vertical_alignment='center')
+
+    with col1:
+        st.header("Manage Subjects",width='stretch')
+    with col2:
+        if st.button("Create New Subject",type='secondary',width='stretch'):
+            create_subject_dialog(teacher_id)
+
+    #list of all subject created
+    subjects= get_teacher_subjects(teacher_id)
+    if subjects:
+        for sub in subjects:
+           stats = [
+                ("🫂", "Students", sub['total_students']),
+                ("🕰️", "Classes", sub['total_classes']),
+            ]
+        def share_btn():
+            pass
+            if st.button(f"Share Code: {sub['name']}", key=f"share_{sub['subject_code']}", icon=":material/share:"):
+                share_subject_dialog(sub['name'], sub['subject_code'])
+            st.space()
+            
+        subject_card(
+            name = sub['name'],
+            code = sub['subject_code'],
+            section = sub['section'],
+            stats=stats,
+            footer_callback=share_btn
+        )
+    else:
+        st.info("NO SUBJECTS FOUND. CREATE ONE ABOVE")
+
+
+
+
+def teacher_tab_attendance_records():
+    st.header("Student attendance.")
+
 
 
 def login_teacher(teacher_username,teacher_pass):
