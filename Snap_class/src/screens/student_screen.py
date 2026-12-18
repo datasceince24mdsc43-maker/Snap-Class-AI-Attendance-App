@@ -8,6 +8,7 @@ from src.database.db import get_all_students,create_student,get_student_subjects
 from src.pipelines.face_pipeline import train_classifier
 from src.components.dialog_enroll import enroll_dialog
 from src.components.subject_card import subject_card
+from src.components.dialog_voice_registration import voice_registration_dialog
 from PIL import Image
 import numpy as np
 import time
@@ -119,6 +120,8 @@ def student_screen():
 
 
 def student_dashboard():
+    
+
     student_data=st.session_state.student_data
     student_id=student_data['student_id']
     col1,col2 = st.columns(2,gap="xxlarge",vertical_alignment='center')
@@ -140,6 +143,9 @@ def student_dashboard():
     with c2:
         if st.button('Enroll in Subject',type='primary',width='stretch'):
             enroll_dialog()
+        if st.button('Register Voice',icon=":material/voice_selection:",type='primary',width='stretch'):               
+            st.session_state.pop('voice_update', None)  
+            voice_registration_dialog(student_data)
 
 
     st.divider()
