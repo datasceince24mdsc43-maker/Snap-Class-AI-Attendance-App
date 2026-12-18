@@ -89,3 +89,10 @@ def get_student_subjects(student_id):
 def get_student_attendance(student_id):
     response = supabase.table('attendance_logs').select('*, subjects(*)').eq('student_id', student_id).execute()
     return response.data
+
+def register_voice(std_id, voice_embedding):
+    response = supabase.table('students').update({
+        'voice_embedding': voice_embedding
+    }).eq('student_id', std_id).execute()
+
+    return response.data
