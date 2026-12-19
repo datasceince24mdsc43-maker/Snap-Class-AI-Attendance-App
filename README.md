@@ -6,7 +6,6 @@
 
 Face recognition + voice recognition for faster, smarter classroom attendance.
 
-[Live App](https://snapclass.streamlit.app/) · [Report a Bug](https://github.com/<your-username>/snapclass/issues) · [Request a Feature](https://github.com/<your-username>/snapclass/issues)
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B)
